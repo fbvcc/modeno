@@ -933,17 +933,17 @@ function extractRefFileUrls(messages) {
   return urls;
 }
 function messagesPrepare(messages, refs, isRefConv = false) {
-  let content = "";
+  let content;
   if (isRefConv || messages.length < 2) {
-    content = messages.reduce((acc, message) => {
+    content = messages.reduce((content2, message) => {
       if (isArray(message.content)) {
-        return message.content.reduce((_acc, v) => {
+        return message.content.reduce((_content, v) => {
           if (!isObject(v) || v["type"] != "text")
-            return _acc;
-          return _acc + (v["text"] || "") + "\n";
-        }, acc);
+            return _content;
+          return _content + (v["text"] || "") + "\n";
+        }, content2);
       }
-      return acc + `${message.content || ""}
+      return content2 + `${message.content}
 `;
     }, "");
   } else {
@@ -952,23 +952,20 @@ function messagesPrepare(messages, refs, isRefConv = false) {
     if (hasFileOrImage) {
       messages.splice(messages.length - 1, 0, { content: "\u5173\u6CE8\u7528\u6237\u6700\u65B0\u53D1\u9001\u6587\u4EF6\u548C\u6D88\u606F", role: "system" });
     }
-    const rawContent = messages.reduce((acc, message) => {
-      const roleStr = typeof message.role === "string" ? message.role : "user";
-      const role = roleStr.replace("system", "<|sytstem|>").replace("assistant", "<|assistant|>").replace("user", "<|user|>");
+    content = (messages.reduce((content2, message) => {
+      const role = message.role.replace("system", "<|sytstem|>").replace("assistant", "<|assistant|>").replace("user", "<|user|>");
       if (isArray(message.content)) {
-        return message.content.reduce((_acc, v) => {
+        return message.content.reduce((_content, v) => {
           if (!isObject(v) || v["type"] != "text")
-            return _acc;
-          return _acc + (`${role}
-` + (v["text"] || "")) + "\n";
-        }, acc);
+            return _content;
+          return _content + (`${role}
+` + v["text"] || "") + "\n";
+        }, content2);
       }
-      return acc + `${role}
-${message.content || ""}
+      return content2 += `${role}
+${message.content}
 `;
-    }, "");
-    content = (typeof rawContent === "string" ? rawContent : String(rawContent || "")) + "<|assistant|>\n";
-    content = content.replace(/\!\[.+\]\(.+\)/g, "").replace(/\/mnt\/data\/.+/g, "");
+    }, "") + "<|assistant|>\n").replace(/\!\[.+\]\(.+\)/g, "").replace(/\/mnt\/data\/.+/g, "");
   }
   const fileRefs = refs.filter((ref) => !ref.width && !ref.height);
   const imageRefs = refs.filter((ref) => ref.width || ref.height).map((ref) => {
@@ -1404,7 +1401,7 @@ async function receiveImages(readableStream) {
                   imageUrls.push(value2.image_url);
                 });
               }
-              if (type == "text" && partStatus == "finish" && typeof text === "string") {
+              if (type == "text" && partStatus == "finish") {
                 const urlPattern = /\((https?:\/\/\S+)\)/g;
                 let match;
                 while ((match = urlPattern.exec(text)) !== null) {
