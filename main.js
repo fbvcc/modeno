@@ -1404,7 +1404,7 @@ async function receiveImages(readableStream) {
                   imageUrls.push(value2.image_url);
                 });
               }
-              if (type == "text" && partStatus == "finish") {
+              if (type == "text" && partStatus == "finish" && typeof text === "string") {
                 const urlPattern = /\((https?:\/\/\S+)\)/g;
                 let match;
                 while ((match = urlPattern.exec(text)) !== null) {
